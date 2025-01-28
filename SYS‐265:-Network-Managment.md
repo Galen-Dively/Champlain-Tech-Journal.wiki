@@ -12,26 +12,23 @@ In this lab, I configured SNMP services on fw01, web01, and ad01, and set up a L
 #### **Firewall (fw01) SNMP Setup**
 - **Platform:** pfSense.
 - **Configuration Steps:**
-  1. Accessed the pfSense WebGUI via WAN.
+  1. Accessed the pfSense dashboard.
   2. Enabled SNMP under **Services > SNMP Daemon**.
   3. Configured the following:
      - **Community String:** SYS265.
-     - **System Contact:** Set to my name.
-     - **Bind Interface:** LAN.
-  4. Saved the configuration and restarted the SNMP service via the pfSense shell.
+  4. Saved the configuration and restarted the SNMP service.
 - **Testing:** Used `snmpwalk` from nmon01 to verify SNMP data retrieval from fw01:
   ```bash
-  snmpwalk -v2c -c SYS265 fw01
+  snmpwalk -v2c -c SYS265 fw01-galen 
   ```
 
 #### **Linux Monitoring System (nmon01)**
-- **Platform:** Rocky Linux 9.
 - **Configuration Steps:**
   1. Configured networking:
      - Static IP: 10.0.5.11/24.
      - DNS Server: 10.0.5.2.
-     - Domain Search Suffix: `sys265.local`.
-     - Hostname: `nmon01-myname`.
+     - Domain Search Suffix: `galen.local`.
+     - Hostname: `nmon01-galen`.
   2. Disabled root SSH access and created a named sudo user.
   3. Installed SNMP tools:
      ```bash
@@ -44,25 +41,20 @@ In this lab, I configured SNMP services on fw01, web01, and ad01, and set up a L
 - **Configuration Steps:**
   1. Installed SNMP daemon:
      ```bash
-     sudo dnf install net-snmp
+     sudo yum install net-snmp net-snmp-utils
      ```
   2. Created a backup of the SNMP configuration file:
      ```bash
      sudo cp /etc/snmp/snmpd.conf /etc/snmp/snmpd.conf.bak
      ```
-  3. Replaced the configuration with the following:
-     ```
-     rocommunity SYS265
-     syslocation Web01
-     syscontact MyName
-     ```
+  3. Replaced the configuration
   4. Restarted the SNMP service:
      ```bash
      sudo systemctl restart snmpd
      ```
   5. Opened the SNMP port permanently via the firewall:
      ```bash
-     sudo firewall-cmd --permanent --add-port=161/udp
+     sudo firewall-cmd --permanent --add-service=snmp
      sudo firewall-cmd --reload
      ```
   6. Verified SNMP functionality using `snmpwalk` from nmon01.
@@ -89,7 +81,7 @@ In this lab, I configured SNMP services on fw01, web01, and ad01, and set up a L
 - **Steps:**
   1. Started a tcpdump session on web01:
      ```bash
-     sudo tcpdump -i eth0 port 161 -X -c 10
+     sudo tcpdump -i eth0 -A port 161 -c 10
      ```
   2. Ran `snmpwalk` from nmon01 to query web01.
   3. Captured the packets and observed the community string in the output, demonstrating the lack of encryption in SNMPv2c.
